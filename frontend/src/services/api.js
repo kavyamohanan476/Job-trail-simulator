@@ -73,13 +73,6 @@ export const authService = {
         sessionStorage.removeItem('token');
         localStorage.setItem('token', response.data.access_token);
         return response.data;
-    },
-    linkedinLogin: async () => {
-        const response = await api.post('/auth/linkedin');
-        localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
-        localStorage.setItem('token', response.data.access_token);
-        return response.data;
     }
 };
 

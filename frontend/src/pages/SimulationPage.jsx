@@ -60,27 +60,14 @@ const SimulationPage = () => {
         try {
             setIsSubmitting(true);
 
-            // Determine content and status
+            // Determine content to submit for server-side evaluation
             let contentToSubmit = code || currentTask.initial_code || '';
-            let validationStatus = null; // null = unknown, true = passed, false = failed
 
             if (typeof submissionData === 'string') {
                 // Legacy/Explanation Case
                 contentToSubmit = submissionData;
-            } else if (typeof submissionData === 'object' && submissionData !== null) {
-                // New Validation Object Case
-                if (submissionData.passed !== undefined) {
-                    validationStatus = submissionData.passed;
-                }
-                // If the object has 'content' (unlikely in current flow, but safe to check)
-                if (submissionData.content) contentToSubmit = submissionData.content;
-            }
-
-            // Prepend a status marker to the content for the backend to see
-            // Format: "/* STATUS:PASSED */\n...code..."
-            if (validationStatus !== null) {
-                const marker = validationStatus ? "/* STATUS:PASSED */" : "/* STATUS:FAILED */";
-                contentToSubmit = `${marker}\n${contentToSubmit}`;
+            } else if (typeof submissionData === 'object' && submissionData !== null && submissionData.content) {
+                contentToSubmit = submissionData.content;
             }
 
             const result = await simulationService.submitTask(currentTask.id, contentToSubmit);

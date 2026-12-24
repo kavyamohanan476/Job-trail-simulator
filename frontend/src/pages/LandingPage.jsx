@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Terminal, ArrowRight, CheckCircle, Code } from 'lucide-react';
 import { jobService, authService } from '../services/api';
 import { useState, useEffect } from 'react';
-import illustration from '../assets/auth-illustration.png'; // Reusing the auth image for now
+import illustration from '../assets/auth-illustration.webp'; // Reusing the auth image for now
 
 const LandingPage = () => {
     const [jobs, setJobs] = useState([]);

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Terminal, Github, Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { authService } from '../services/api';
-import illustration from '../assets/auth-illustration.png';
+import illustration from '../assets/auth-illustration.webp';
 
 const LoginPage = () => {
     const navigate = useNavigate();
@@ -24,22 +24,6 @@ const LoginPage = () => {
         } catch (err) {
             console.error('Login error:', err);
             setError(err.response?.data?.detail || 'Invalid email or password. Please try again.');
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    const handleSocialLogin = async (type) => {
-        if (type === 'google') return; // Handled by GSI
-        setIsLoading(true);
-        setError('');
-        try {
-            if (type === 'linkedin') {
-                await authService.linkedinLogin();
-            }
-            navigate('/dashboard');
-        } catch (err) {
-            setError(`Failed to sign in with ${type}.`);
         } finally {
             setIsLoading(false);
         }
@@ -177,18 +161,6 @@ const LoginPage = () => {
                             id="google-button-container"
                             className="flex justify-center w-full min-h-[50px] transition-all duration-300 hover:opacity-90 active:scale-[0.98]"
                         ></div>
-
-                        {/* LinkedIn logic remains intact but hidden from UI per request */}
-                        {false && (
-                            <button
-                                type="button"
-                                onClick={() => handleSocialLogin('linkedin')}
-                                className="flex items-center justify-center space-x-2 py-3 border-2 border-slate-100 dark:border-slate-800 rounded-2xl hover:bg-slate-50 dark:hover:bg-navy-light transition-all font-bold text-navy dark:text-slate-200 active:scale-95 h-[50px]"
-                            >
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" className="w-5 h-5" alt="LinkedIn" />
-                                <span className="text-sm">LinkedIn</span>
-                            </button>
-                        )}
                     </div>
 
                     <div className="relative mb-8">

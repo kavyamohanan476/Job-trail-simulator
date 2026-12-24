@@ -1,12 +1,13 @@
+import logging
 import os
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail
 from dotenv import load_dotenv
-from datetime import datetime
+
+logger = logging.getLogger(__name__)
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV_PATH = os.path.join(BACKEND_DIR, ".env")
-LOG_PATH = os.path.join(BACKEND_DIR, "email_debug.log")
 
 _last_email_error = None
 
@@ -31,20 +32,10 @@ async def send_reset_email(to_email: str, reset_link: str):
 
     SENDGRID_API_KEY, FROM_EMAIL = get_sendgrid_config()
 
-    # Log for debugging
-    with open(LOG_PATH, "a") as f:
-        key_status = "SET" if SENDGRID_API_KEY else "MISSING"
-        key_preview = f"{SENDGRID_API_KEY[:10]}..." if SENDGRID_API_KEY else "N/A"
-        f.write(f"[{datetime.now()}] Attempting email to {to_email}. Key: {key_status} ({key_preview}), From: {FROM_EMAIL}\n")
-
     if not SENDGRID_API_KEY or "YOUR_SENDGRID" in SENDGRID_API_KEY:
         _last_email_error = "missing_key"
-        print("ERROR: SENDGRID_API_KEY is not configured correctly.")
-        with open(LOG_PATH, "a") as f:
-            f.write(f"[{datetime.now()}] FAILED: API Key not configured correctly.\n")
+        logger.error("SendGrid API key is not configured.")
         return False
-
-    print(f"Sending email using Key: {SENDGRID_API_KEY[:10]}... and From: {FROM_EMAIL}")
 
     message = Mail(
         from_email=FROM_EMAIL,
@@ -68,21 +59,15 @@ async def send_reset_email(to_email: str, reset_link: str):
     try:
         sg = SendGridAPIClient(SENDGRID_API_KEY)
         response = sg.send(message)
-        print(f"Email sent successfully. Status code: {response.status_code}")
-        with open(LOG_PATH, "a") as f:
-            f.write(f"[{datetime.now()}] SUCCESS: Status code {response.status_code}\n")
+        logger.info("Password reset email sent (status=%s).", response.status_code)
         return True
     except Exception as e:
-        import traceback
-        error_msg = f"Error sending email via SendGrid: {str(e)}"
-        if "401" in str(e) or "Unauthorized" in str(e):
+        err_str = str(e)
+        if "401" in err_str or "Unauthorized" in err_str:
             _last_email_error = "401"
-        elif "403" in str(e) or "Forbidden" in str(e):
+        elif "403" in err_str or "Forbidden" in err_str:
             _last_email_error = "403"
         else:
-            _last_email_error = str(e)
-        print(error_msg)
-        with open(LOG_PATH, "a") as f:
-            f.write(f"[{datetime.now()}] FAILED: {error_msg}\n")
-            f.write(f"{traceback.format_exc()}\n")
+            _last_email_error = "send_failed"
+        logger.error("Failed to send password reset email via SendGrid (code=%s).", _last_email_error)
         return False

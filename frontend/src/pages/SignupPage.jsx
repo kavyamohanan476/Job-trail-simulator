@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Terminal, Eye, EyeOff, Calendar, User, Mail, Briefcase, AlertCircle } from 'lucide-react';
 import { authService } from '../services/api';
-import illustration from '../assets/auth-illustration.png';
+import illustration from '../assets/auth-illustration.webp';
 import TermsModal from '../components/TermsModal';
 import PrivacyModal from '../components/PrivacyModal';
 

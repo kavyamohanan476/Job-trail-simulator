@@ -9,8 +9,11 @@ from services.email_service import send_reset_email
 from seed import seed_database
 from datetime import timedelta, datetime
 import os
+import logging
 from google.oauth2 import id_token
 from google.auth.transport import requests
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="JOB TRAIL SIMULATOR API")
 
@@ -67,13 +70,8 @@ def get_total_users(db: Session = Depends(database.get_db)):
 
 @app.post("/signup", response_model=schemas.UserResponse)
 def signup(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
-    with open("backend_auth.log", "a") as f:
-        f.write(f"Signup attempt: {user.email}\n")
-    
     db_user = db.query(models.User).filter(models.User.email == user.email).first()
     if db_user:
-        with open("backend_auth.log", "a") as f:
-            f.write(f"Signup failed: {user.email} already exists\n")
         raise HTTPException(status_code=400, detail="Email already registered")
     
     hashed_password = auth_utils.get_password_hash(user.password)
@@ -97,36 +95,19 @@ def signup(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
     db.add(welcome_notif)
     db.commit()
     
-    with open("backend_auth.log", "a") as f:
-        f.write(f"Signup successful: {user.email}\n")
     return new_user
 
 @app.post("/login", response_model=schemas.Token)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(database.get_db)):
-    with open("backend_auth.log", "a") as f:
-        f.write(f"Login attempt: {form_data.username}\n")
-        
     user = db.query(models.User).filter(models.User.email == form_data.username).first()
-    
-    if not user:
-        with open("backend_auth.log", "a") as f:
-            f.write(f"Login failed: User {form_data.username} NOT found\n")
-    else:
-        with open("backend_auth.log", "a") as f:
-            f.write(f"Login progress: User {form_data.username} found, verifying password...\n")
         
     if not user or not auth_utils.verify_password(form_data.password, user.hashed_password):
-        with open("backend_auth.log", "a") as f:
-            f.write(f"Login failed: Invalid credentials for {form_data.username}\n")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    with open("backend_auth.log", "a") as f:
-        f.write(f"Login successful: {form_data.username}\n")
-    
     # Check for remember_me in a real app, but here we can just use a default or handle it if passed via form
     # FastAPI OAuth2PasswordRequestForm doesn't have remember_me, usually it's a separate field
     access_token_expires = timedelta(minutes=auth_utils.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -165,15 +146,15 @@ async def forgot_password(request: schemas.ForgotPasswordRequest, db: Session = 
         key, _ = get_sendgrid_config()
         last_err = get_last_email_error()
         if not key or "YOUR_SENDGRID" in key or last_err == "missing_key":
-            detail = "SendGrid API Key is missing or not configured in backend/.env."
+            detail = "Email service is not configured."
         elif last_err == "401":
-            detail = "SendGrid rejected the API key (401 Unauthorized). Please generate a new SendGrid API key and update SENDGRID_API_KEY in backend/.env."
+            detail = "Email service authentication failed. Please contact support."
         elif last_err == "403":
-            detail = "SendGrid rejected the request (403 Forbidden). Please ensure your 'FROM_EMAIL' is a Verified Sender in your SendGrid dashboard and your API Key has 'Mail Send' permissions."
+            detail = "Email service rejected the sender address. Please contact support."
         else:
-            detail = f"Failed to send reset email via SendGrid: {last_err or 'Unknown error'}"
+            detail = "Failed to send reset email. Please try again later."
             
-        print(f"CRITICAL: Failed to send reset email to {user.email}. detail: {detail}")
+        logger.error("Failed to send password reset email (code=%s)", last_err or "unknown")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=detail
@@ -233,26 +214,12 @@ async def google_auth(request: schemas.GoogleAuthRequest, db: Session = Depends(
         
         access_token = auth_utils.create_access_token(data={"sub": user.email})
         return {"access_token": access_token, "token_type": "bearer"}
-    except ValueError as e:
+    except ValueError:
         # Invalid token
-        raise HTTPException(status_code=400, detail=f"Invalid Google token: {str(e)}")
-    except Exception as e:
-        print(f"Google Auth Error: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/auth/linkedin")
-async def linkedin_auth(db: Session = Depends(database.get_db)):
-    # Simulated LinkedIn Auth
-    email = "linkedin.user@example.com"
-    user = db.query(models.User).filter(models.User.email == email).first()
-    if not user:
-        user = models.User(email=email, name="LinkedIn User", hashed_password="oauth_simulated")
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-    
-    access_token = auth_utils.create_access_token(data={"sub": user.email})
-    return {"access_token": access_token, "token_type": "bearer"}
+        raise HTTPException(status_code=400, detail="Invalid Google token")
+    except Exception:
+        logger.exception("Google authentication error")
+        raise HTTPException(status_code=500, detail="Authentication failed. Please try again.")
 
 @app.get("/users/me", response_model=schemas.UserMeResponse)
 def get_user_me(current_user: models.User = Depends(auth_utils.get_current_user), db: Session = Depends(database.get_db)):
@@ -458,9 +425,7 @@ async def submit_task(
             raise HTTPException(status_code=404, detail="Task not found")
         
         # AI Evaluation using Gemini
-        print(f"Evaluating submission for task: {task.title}")
         evaluation_result = await evaluate_submission(task.title, task.description, submission.content)
-        print(f"Evaluation result: {evaluation_result}")
         
         # Serialize the structured feedback to store in the DB
         import json
@@ -477,14 +442,11 @@ async def submit_task(
         db.commit()
         db.refresh(new_submission)
         return new_submission
-    except Exception as e:
-        import traceback
-        with open("backend_debug_submit.log", "a") as f:
-            f.write(f"Error in submit_task: {str(e)}\n")
-            f.write(traceback.format_exc())
-            f.write("\n" + "-"*20 + "\n")
-        print(f"ERROR in submit_task: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error in submit_task")
+        raise HTTPException(status_code=500, detail="Failed to evaluate submission. Please try again later.")
 
 @app.get("/submissions/me", response_model=List[schemas.SubmissionHistory])
 def get_user_submissions(current_user: models.User = Depends(auth_utils.get_current_user), db: Session = Depends(database.get_db)):
