@@ -10,16 +10,6 @@ An interactive full-stack career simulation platform that lets students and aspi
 
 > *Note: The backend runs on Render's free tier, so the first request after 15 minutes of inactivity may take ~30–50 seconds to wake up.*
 
-## Screenshots
-
-| System Design Canvas | Adding Architecture Components |
-| :---: | :---: |
-| ![System Design Initial Canvas](frontend/src/components/simulation/initial_canvas_state.png) | ![Load Balancer Added](frontend/src/components/simulation/load_balancer_added.png) |
-
-| API Gateway Drag & Connect | Feedback Report Modal |
-| :---: | :---: |
-| ![API Gateway Dragged](frontend/src/components/simulation/api_gateway_dragged.png) | ![Task Feedback Modal](frontend/src/components/simulation/submit_feedback_modal.png) |
-
 ## Features
 
 - **Authentication & Accounts:** Email/password signup and login (JWT + PBKDF2-SHA256 hashing), Google OAuth Sign-In, and password reset via SendGrid email.
@@ -110,11 +100,10 @@ docker-compose up --build
 
 ## Known Limitations
 
-- **Client-side automated test execution:** The backend does not yet run user-submitted JavaScript/Python code inside a sandboxed server-side runner. Client-supplied `/* STATUS:PASSED */` / `/* STATUS:FAILED */` markers are stripped and ignored server-side so scores cannot be spoofed, and grading relies on Google Gemini AI evaluation.
-- **LinkedIn Sign-In:** Removed until real LinkedIn OAuth 2.0 integration is added.
-- **Free-tier persistence:** On Render's free plan, SQLite storage resets on restarts/redeploys. Catalog jobs and tasks are automatically re-seeded on startup, while user accounts and submissions require a persistent database (e.g., Postgres) for permanent storage.
-- **Upcoming roles:** UI/UX Designer, Data Analyst, Software Tester, and Database Developer are currently preview/upcoming tracks.
+- **Code execution:** The backend does not yet run submitted code in a sandboxed server-side runner. Client-supplied pass/fail markers are ignored, and grading relies on Google Gemini AI evaluation.
+- **Free-tier persistence:** On Render's free plan, SQLite storage resets on restarts/redeploys. Catalog jobs and tasks are re-seeded on startup, while user accounts and submissions require a persistent database (e.g., Postgres) for permanent storage.
+- **Upcoming roles:** UI/UX Designer, Data Analyst, Software Tester, and Database Developer are currently preview tracks.
 
 ## Role
 
-**Kavya Mohan** — Solo Full-Stack Developer (academic project): designed and built the React frontend, FastAPI backend, SQLite schema/seeding, interactive simulation UIs, Gemini AI evaluation flow, Google OAuth & SendGrid integration, and Vercel/Render deployment.
+**Kavya Mohan** — Frontend Developer (academic group project). Developed with the assistance of AI tools.
