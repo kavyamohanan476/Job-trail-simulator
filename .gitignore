@@ -1,0 +1,39 @@
+# Environment & Secrets
+.env
+backend/.env
+frontend/.env
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Database & Logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+push_out.txt
+
+# Archives & temporary artifacts
+*.zip
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/build_*.txt
+frontend/build_*.log
+frontend/dev_log.txt
+frontend/lint_log.txt
+frontend/index_resp.html
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
